@@ -1,13 +1,11 @@
 package inc.`fun`.joyride
 
 import android.Manifest
-import android.animation.ValueAnimator
 import android.app.AlertDialog
 import android.app.StatusBarManager
 import android.content.*
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.graphics.drawable.Icon
 import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
@@ -20,7 +18,6 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.view.*
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.animation.DecelerateInterpolator
 import android.widget.*
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
@@ -58,7 +55,6 @@ class MainActivity : ComponentActivity() {
     private lateinit var pages: FrameLayout
     private val current get() = pages.getChildAt(pages.childCount - 1)
     private lateinit var page: Page
-    private var unwrapped = false
     private var awaitingLogin = false
     private enum class AccessStep { INTRO, GUIDE, RETRY }
     private var accessStep = AccessStep.INTRO
@@ -69,8 +65,30 @@ class MainActivity : ComponentActivity() {
     private var popup: PopupMenu? = null
     private var dialog: AlertDialog? = null
 
+    override fun attachBaseContext(base: Context) {
+        val mode = base.getSharedPreferences("setup", MODE_PRIVATE).getInt("theme", 0)
+        val config = android.content.res.Configuration(base.resources.configuration)
+        if (mode != 0) config.uiMode = (config.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or
+            (if (mode == 1) android.content.res.Configuration.UI_MODE_NIGHT_NO else android.content.res.Configuration.UI_MODE_NIGHT_YES)
+        super.attachBaseContext(if (mode == 0) base else base.createConfigurationContext(config))
+    }
+
+    internal fun appearance() {
+        if (live || signing || pendingStart) return
+        val mode = setup.getInt("theme", 0)
+        dialog = AlertDialog.Builder(this).setTitle("Appearance")
+            .setSingleChoiceItems(arrayOf("System", "Light", "Dark", "Black"), mode) { picker, choice ->
+                picker.dismiss()
+                if (mode != choice) {
+                    setup.edit().putInt("theme", choice).apply()
+                    recreate()
+                }
+            }.setNegativeButton(android.R.string.cancel, null).show()
+    }
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        if (setup.getInt("theme", 0) == 3) window.setBackgroundDrawableResource(android.R.color.black)
         container = ScrollView(this).apply {
             isFillViewport = true
             isVerticalScrollBarEnabled = false
@@ -85,7 +103,6 @@ class MainActivity : ComponentActivity() {
         pages = FrameLayout(this)
         container.addView(pages, MATCH_PARENT, MATCH_PARENT)
         setContentView(container)
-        unwrapped = state?.getBoolean("unwrapped") == true
         awaitingLogin = state?.getBoolean("awaitingLogin") ?: signing
         accessStep = state?.getString("accessStep")?.let(AccessStep::valueOf) ?: AccessStep.INTRO
         pendingStart = state?.getBoolean("pendingStart") == true
@@ -106,7 +123,6 @@ class MainActivity : ComponentActivity() {
     override fun onSaveInstanceState(out: Bundle) {
         super.onSaveInstanceState(out)
         out.putString("page", page.name)
-        out.putBoolean("unwrapped", (current as? WelcomeView)?.unwrapped ?: unwrapped)
         out.putBoolean("awaitingLogin", awaitingLogin)
         out.putString("accessStep", accessStep.name)
         out.putBoolean("accessDenied", accessDenied)
@@ -119,13 +135,9 @@ class MainActivity : ComponentActivity() {
         if (::page.isInitialized && page == next && !rebuild) return
         offerWidget = false
         page = next
-        val intro = (current as? WelcomeView)?.takeIf {
-            next == Page.SIGN_IN && it.width > 0 && ValueAnimator.areAnimatorsEnabled()
-        }
-        if (intro == null) pages.removeAllViews()
+        pages.removeAllViews()
         val screen = when (next) {
-            Page.WELCOME -> WelcomeView(this, unwrapped) {
-                unwrapped = true
+            Page.WELCOME -> WelcomeView(this) {
                 setup.edit().putBoolean("welcomed", true).apply()
                 show(Page.SIGN_IN)
             }
@@ -133,17 +145,9 @@ class MainActivity : ComponentActivity() {
             Page.ACCESS -> SetupView(this, true, ::goBack, ::enableAccess, ::skip)
             Page.HOME -> HomeView(this, {
                 if (live) SkydiveForeground.active?.end() else startVoice()
-            }, ::options) { browse(Uri.parse("https://discord.gg/qYBbGmwBhr")) }
+            }, ::options, ::privacy)
         }
         pages.addView(screen, MATCH_PARENT, MATCH_PARENT)
-        if (intro != null) {
-            // Cover the greeting in place. Joy stays at his final pose until the new page passes.
-            intro.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-            screen.setBackgroundColor(Color.BLACK)
-            screen.translationX = intro.width.toFloat()
-            screen.animate().translationX(0f).setDuration(300).setInterpolator(DecelerateInterpolator())
-                .withEndAction { pages.removeView(intro) }.start()
-        }
         container.scrollTo(0, 0)
         onBackInvokedDispatcher.unregisterOnBackInvokedCallback(back)
         if (next == Page.SIGN_IN || next == Page.ACCESS)
@@ -153,7 +157,7 @@ class MainActivity : ComponentActivity() {
 
     private fun goBack() {
         when (page) {
-            Page.SIGN_IN -> { unwrapped = true; show(Page.WELCOME) }
+            Page.SIGN_IN -> show(Page.WELCOME)
             Page.ACCESS -> {
                 if (accessStep != AccessStep.INTRO && controlsEnabled) return finishSetup()
                 when (accessStep) {
@@ -192,7 +196,7 @@ class MainActivity : ComponentActivity() {
         if (page == Page.ACCESS && (accessStep != AccessStep.INTRO || pendingStart) && controlsEnabled) return finishSetup()
         when (val view = current) {
             is SetupView -> if (page == Page.SIGN_IN) {
-                val title = "I'm powered by ChatGPT"
+                val title = "Connect your ChatGPT account"
                 if (finishingLogin) view.show(title, getString(R.string.sharing_notice), "Finishing sign-in…", busy = true)
                 else if (signing) view.show(title, "Finish sign-in in your browser, then return here.",
                     if (browserUrl == null) "Opening sign-in…" else "Continue sign-in", busy = browserUrl == null)
@@ -200,7 +204,7 @@ class MainActivity : ComponentActivity() {
                     signInError ?: getString(R.string.sharing_notice),
                     if (login.signedIn) "Continue" else "Sign in with ChatGPT")
             } else {
-                val title = "I can use any app you ask me to"
+                val title = "Choose how Flick controls apps"
                 val controls = getString(R.string.controls_name)
                 if (controlsEnabled) view.show(title, "You can turn off $controls in Accessibility at any time.", "Continue")
                 else if (accessStep != AccessStep.INTRO)
@@ -239,12 +243,27 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun browse(uri: Uri) {
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, uri))
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, "A web browser is required.", Toast.LENGTH_LONG).show()
+    private fun privacy() {
+        if (live || pendingStart || signing) return
+        val controls = SkydiveWindows.instance
+        val access = if (controlsEnabled) "On" else "Off"
+        val audio = if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+            "Allowed" else "Not granted"
+        val panel = AlertDialog.Builder(this).setTitle("Privacy and controls")
+            .setMessage("Accessibility · $access\nMicrophone · $audio\nScreen sharing · Off\n\n" +
+                "Flick Controls can read and interact with other apps. Stopping a session ends sharing, " +
+                "but Accessibility stays enabled until turned off.\n\nDuring a session, OpenAI receives " +
+                "your screen and voice. Close private apps and hide sensitive notifications first.")
+            .setPositiveButton("Done", null)
+            .setNeutralButton("App info") { _, _ ->
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+            }
+        if (controls != null) panel.setNegativeButton("Turn off controls") { _, _ ->
+            if (!live && SkydiveWindows.instance === controls) controls.disableSelf()
+        } else if (controlsEnabled) panel.setNegativeButton("Accessibility") { _, _ ->
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
+        dialog = panel.show()
     }
 
     private fun openSignIn(uri: Uri): Boolean {
@@ -336,7 +355,7 @@ class MainActivity : ComponentActivity() {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
             accessStep = AccessStep.RETRY
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, "Touch and hold Joyride, then tap App info.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Touch and hold Flick, then tap App info.", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -413,7 +432,6 @@ class MainActivity : ComponentActivity() {
         }
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
             options.menu.add(R.string.replay_setup).setOnMenuItemClickListener {
-                unwrapped = false
                 show(Page.WELCOME)
                 true
             }
@@ -425,6 +443,7 @@ class MainActivity : ComponentActivity() {
         options.menu.add(R.string.sign_out).setOnMenuItemClickListener {
             accessDenied = false
             awaitingLogin = false
+            SkydiveWindows.instance?.disableSelf()
             login.signOut()
             setup.edit().remove("finished").apply()
             message = ""

@@ -1,0 +1,10 @@
+<resources>
+    <color name="flick_accent">#FF895F</color>
+    <color name="paper">#191918</color>
+    <color name="panel">#252523</color>
+    <color name="ink">#F7F6F1</color>
+    <color name="muted">#B5B3AA</color>
+    <color name="line">#3C3B37</color>
+    <color name="tonal">#4D2B20</color>
+    <bool name="dark_bars">false</bool>
+</resources>

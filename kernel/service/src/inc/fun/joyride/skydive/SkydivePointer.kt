@@ -17,7 +17,7 @@ import kotlin.math.roundToInt
 internal class SkydivePointer(context: Context) : FrameLayout(context) {
     private val d = resources.displayMetrics.density
     private val glide = PathInterpolator(.2f, 0f, .15f, 1f)
-    private val ink = 0xff161522.toInt()
+    private val ink = 0xff261f1a.toInt()
     // A visual position only. Input authorization and gesture coordinates belong to the current window.
     private var destination: PointF? = null
     private var available = false
@@ -44,7 +44,7 @@ internal class SkydivePointer(context: Context) : FrameLayout(context) {
             pen.color = ink
             pen.strokeWidth = 5 * d
             canvas.drawCircle(width/2f, height/2f, 27*d, pen)
-            pen.color = Color.WHITE
+            pen.color = 0xffff895f.toInt()
             pen.strokeWidth = 3 * d
             canvas.drawCircle(width/2f, height/2f, 27*d, pen)
         }
@@ -139,7 +139,7 @@ internal class SkydivePointer(context: Context) : FrameLayout(context) {
         super.onLayout(changed, l, t, r, b)
         val bubble = greeting ?: return
         if (bubble.visibility == VISIBLE) {
-            // Align the middle of the bubble with Joy's eyes, including wrapped text.
+            // Align the middle of the bubble with the pointer, including wrapped text.
             val top = (cursor.y + 17*d - bubble.height / 2f).roundToInt()
             bubble.offsetTopAndBottom(top - bubble.top)
         }
@@ -150,7 +150,7 @@ internal class SkydivePointer(context: Context) : FrameLayout(context) {
         // Show connection status before Home is ready without enabling input.
         if (cursor.alpha == 0f) {
             val last = destination
-            // Park Joy just left of center, with the eyes one-third down the screen.
+            // Park the pointer just left of center, one-third down the screen.
             val startX = width * .38f - cursor.measuredWidth / 2f + cursor.pivotX
             val startY = height / 3f - 17*d + cursor.pivotY
             move(last?.x ?: startX, last?.y ?: startY, false, 0)

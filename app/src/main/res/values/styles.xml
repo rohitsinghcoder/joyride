@@ -6,15 +6,15 @@
         <item name="android:popupEnterTransition">@empty</item>
         <item name="android:popupExitTransition">@empty</item>
     </style>
-    <style name="OptionsDialog" parent="android:style/Theme.Material.Dialog.Alert">
+    <style name="OptionsDialog" parent="android:style/Theme.Material.Light.Dialog.Alert">
         <item name="android:windowBackground">@drawable/dialog_panel</item>
-        <item name="android:colorAccent">#67B3FF</item>
+        <item name="android:colorAccent">@color/flick_accent</item>
     </style>
-    <style name="App" parent="android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#000000</item>
-        <item name="android:colorAccent">@color/joyride_blue</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
+    <style name="App" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:colorAccent">@color/flick_accent</item>
+        <item name="android:windowLightStatusBar">@bool/dark_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/dark_bars</item>
         <item name="android:alertDialogTheme">@style/OptionsDialog</item>
         <item name="android:fontFamily">sans</item>
     </style>

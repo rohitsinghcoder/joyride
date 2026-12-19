@@ -1,53 +1,32 @@
-# <img src="docs/icon.svg" width="40" height="40" align="absmiddle" alt=""> Joyride
+# Flick
 
-An experimental port of OpenAI's Skydive to Android. **[Install Here](https://github.com/fundotinc/joyride/releases/latest)**
+Flick is a personal Android client for OpenAI Skydive based on [Joyride v0.1.25](https://github.com/fundotinc/joyride/tree/v0.1.25). This branch has the Flick app. The main branch preserves the original source.
 
-Joyride requires access to OpenAI’s Skydive, which is currently available to **ChatGPT Pro** users in supported regions outside the EU, Switzerland and the UK. See the [OpenAI announcement](https://openai.com/index/meet-skydive/) for full eligibility criteria.
+## Try it
 
-You’ll also need an ARM64 phone running **Android 13 or later**.
+Open **Flick** and tap **Try the pointer offline** or touch a target on the curve. This preview runs locally without a login or permissions. Tap the appearance button for System, Light, Dark or Black.
 
-[![Discord](https://img.shields.io/discord/1544483755685585028?label=Discord&logo=discord&logoColor=white&color=5865F2)](https://discord.gg/qYBbGmwBhr)
+Choose **Continue** for browser sign-in. Check that you are on auth.openai.com. Flick stores encrypted access and refresh tokens using Android Keystore. Skydive runs on OpenAI’s servers. A successful sign-in does not guarantee a session. Check [OpenAI’s current eligibility guidance](https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows). The upstream prototype advertises macOS as the session platform. Android support is experimental and may stop working.
 
-https://github.com/user-attachments/assets/b813320c-8d24-4f45-96f4-c1636f3f0c61
+## Controls and privacy
 
-[Install the latest APK](https://github.com/fundotinc/joyride/releases/latest)
+- Flick Controls is an Accessibility service. It can inspect other apps and perform taps, swipes and text entry. Skip it if you only want to look around.
+- Starting a voice session requests microphone access and Android screen sharing. OpenAI receives your screen and audio. Avoid private messages, payments, passwords and other sensitive apps while sharing.
+- Stop in Flick, use the Quick Settings tile or lock the phone to end a session. Sessions automatically end after ten minutes.
+- Accessibility can remain enabled after Stop. Use **Privacy and controls → Turn off controls** or Android Accessibility settings to revoke it. Signing out asks the connected service to disable itself and deletes the locally stored login.
 
-## How to use
+## Development
 
-1. Unpack the Joyride package.
-2. Sign in with ChatGPT.
-3. Tap **Enable app access**, then turn on [**Joyride Controls**](docs/controls.jpg) in Android’s Accessibility settings.
-4. Tap **Start**.
-
-On Samsung Galaxy, go to **Accessibility → Installed apps → Joyride Controls** and turn on the top switch.
-
-To launch from Quick Settings, open the **•••** menu, choose **Add to Quick Settings**, and confirm. Tap the Joyride tile to start a session. When it shows **Active**, tap it again to stop sharing.
-
-To add a home screen widget, open the **•••** menu and choose [**Add Widget to Home**](docs/widget.png). Tap Joy in the widget to start a session. The widget stays empty until the session ends and Joy returns.
-
-During a session, Joyride shares your screen and microphone audio with OpenAI. Return to Joyride and tap **Stop** to end sharing. Sessions end automatically after 10 minutes.
-
-## Develop
-
-Use JDK 21, Android SDK 37, Build Tools 37.0.0 or 36.0.0, and Node 24+. Set `JAVA_HOME` and `ANDROID_HOME`.
-
-For a debug build, run `./gradlew assembleDebug` and install `app/build/outputs/apk/debug/app-debug.apk`.
-Look for **Joyride Dev** and **Joyride Controls (Dev)** when testing alongside the release app.
+Use JDK 21, Android SDK 37.0, Build Tools 36 or 37 and Node 24+. In Termux set ANDROID_HOME to the SDK and configure a native aapt2 in the user Gradle properties.
 
 ```sh
-./gradlew testDebugUnitTest lintRelease
+export ANDROID_HOME="$HOME/android-sdk"
 node --test tests/*.test.mjs
-./gradlew connectedDebugAndroidTest  # Set ANDROID_SERIAL first
+sh gradlew --max-workers=3 testDebugUnitTest lintRelease assembleDebug assembleRelease
 ```
 
-The [device benchmark](docs/benchmark.md) runs locally without a ChatGPT account.
+The release application ID is `dev.rohitsinghcoder.flick`. Debug adds `.debug`. The internal source namespace remains compatible with upstream.
 
-## Release
+Run `sh scripts/release.sh` to test and sign. It reads a private PKCS12 file called `signing.p12` with alias `flick` and a one-line `password` file in `$FLICK_KEY_DIR`, defaulting to `~/.local/share/flick`. Back up the key securely for updates. Keep both files outside Git. The APK and SHA-256 file are written to `app/build/outputs/apk/release/`.
 
-Bump `versionCode` and `versionName` in `app/build.gradle.kts`. Point `SKYDROID_KEY_DIR` (default `~/.local/share/skydroid`) at the original `release.p12` (alias `skydroid`) and its one-line `password` file.
-
-Run `./scripts/release.sh` to test, sign, and verify. Attach `joyride.apk` and `joyride.apk.sha256` from `app/build/outputs/apk/release/` to a private GitHub Release.
-
----
-
-[MIT License](LICENSE). Made by [fun.inc](https://fun.inc/). Not affiliated with OpenAI.
+Flick is independent of OpenAI and fun.inc. See the [MIT license](LICENSE) and [Apache 2.0 setup notices](app/src/main/assets/licenses/nos-setup.txt).

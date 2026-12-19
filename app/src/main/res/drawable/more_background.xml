@@ -2,7 +2,7 @@
     <ripple android:color="#33FFFFFF">
         <item>
             <shape android:shape="oval">
-                <solid android:color="#1AFFFFFF" />
+                <solid android:color="@color/panel" />
             </shape>
         </item>
     </ripple>
