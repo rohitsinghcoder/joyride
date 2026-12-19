@@ -13,6 +13,7 @@ import android.widget.Toast
 import inc.`fun`.joyride.MainActivity
 import inc.`fun`.joyride.R
 import inc.`fun`.joyride.StartWidget
+import inc.`fun`.joyride.SessionLimit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONObject
@@ -78,8 +79,11 @@ class SkydiveForeground : android.app.Service() {
             check(ax.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME))
             peer = SkydivePeer(this, task, projection, captureSize()).also { it.start() }
             main.postDelayed(deadline, handshake.toLong())
-            main.postDelayed({ end(getString(R.string.pill_timeout), timedOut = true) },
-                transport.getLong("skydiveCallMs"))
+            // All launch paths converge here. Keep this session's limit fixed until Stop.
+            val limit = SessionLimit.read(this)
+            main.postDelayed({
+                end(getString(R.string.pill_timeout, limit.minutes), timedOut = true)
+            }, limit.durationMs)
         } catch (_: Exception) { end("Could not start screen sharing. Check app control and try again.") }
         return START_NOT_STICKY
     }

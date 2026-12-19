@@ -43,5 +43,10 @@
     <string name="signing_in">Signing in to ChatGPT…</string>
     <string name="return_to_finish">Return to Flick to finish signing in. You can close this tab.</string>
     <string name="login_cancelled">Sign-in didn’t complete. Return to Flick to try again.</string>
-    <string name="pill_timeout">10-minute session ended</string>
+    <string name="session_limit">Session limit</string>
+    <string name="limit_choice">%1$d minutes</string>
+    <string name="limit_caption">%1$d min limit</string>
+    <string name="limit_action">Change session limit, currently %1$d minutes</string>
+    <string name="welcome_limit">Experimental Android client · Up to %1$d min per session</string>
+    <string name="pill_timeout">%1$d-minute session ended</string>
 </resources>

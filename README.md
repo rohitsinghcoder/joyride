@@ -12,7 +12,7 @@ Choose **Continue** for browser sign-in. Check that you are on auth.openai.com. 
 
 - Flick Controls is an Accessibility service. It can inspect other apps and perform taps, swipes and text entry. Skip it if you only want to look around.
 - Starting a voice session requests microphone access and Android screen sharing. OpenAI receives your screen and audio. Avoid private messages, payments, passwords and other sensitive apps while sharing.
-- Stop in Flick, use the Quick Settings tile or lock the phone to end a session. Sessions automatically end after ten minutes.
+- Stop in Flick, use the Quick Settings tile or lock the phone to end a session. Flick automatically stops after 30 minutes by default. Tap the limit on the voice session card or choose **More options → Session limit** to set 10, 15, 30 or 60 minutes. The choice is saved on this device and applies to future sessions, including widget and Quick Settings starts. OpenAI can end a session earlier and account quotas still apply.
 - Accessibility can remain enabled after Stop. Use **Privacy and controls → Turn off controls** or Android Accessibility settings to revoke it. Signing out asks the connected service to disable itself and deletes the locally stored login.
 
 ## Development

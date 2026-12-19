@@ -1,7 +1,8 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp" android:viewportWidth="48" android:viewportHeight="48">
-    <!-- A single rising flick forms the stem and hook of a lowercase f. -->
-    <path android:strokeColor="#FFFFFF" android:strokeLineCap="round" android:strokeWidth="6.4"
-        android:pathData="M6,40 C23,40 14,7 32,7 L36,7 M11,23 H29"/>
-    <path android:fillColor="#FFFFFF" android:pathData="M42,23 a3.5,3.5 0,1 1,-7,0 a3.5,3.5 0,1 1,7,0"/>
+    android:width="24dp" android:height="24dp" android:viewportWidth="100" android:viewportHeight="100">
+    <!-- Click, concept 07 -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="8" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:pathData="M37,12 L40,24 M12,36 L24,40 M17,17 L26,26"/>
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+        android:pathData="M34,39 Q32,32 40,35 L89,53 Q96,56 88,60 L69,67 L60,89 Q57,95 54,88 Z"/>
 </vector>

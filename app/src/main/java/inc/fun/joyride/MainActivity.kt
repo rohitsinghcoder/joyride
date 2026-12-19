@@ -86,6 +86,21 @@ class MainActivity : ComponentActivity() {
             }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
+    internal fun chooseSessionLimit() {
+        if (live || signing || pendingStart || page != Page.HOME) return
+        val choices = SessionLimit.entries
+        val currentLimit = SessionLimit.read(this)
+        val labels = choices.map { getString(R.string.limit_choice, it.minutes) }.toTypedArray()
+        dialog = AlertDialog.Builder(this).setTitle(R.string.session_limit)
+            .setSingleChoiceItems(labels, choices.indexOf(currentLimit)) { picker, index ->
+                picker.dismiss()
+                if (!live && !pendingStart && !signing && choices[index] != currentLimit) {
+                    choices[index].save(this)
+                    refresh()
+                }
+            }.setNegativeButton(android.R.string.cancel, null).show()
+    }
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         if (setup.getInt("theme", 0) == 3) window.setBackgroundDrawableResource(android.R.color.black)
@@ -422,6 +437,10 @@ class MainActivity : ComponentActivity() {
     private fun options(anchor: View) {
         if (live || pendingStart || signing || popup != null) return
         val options = PopupMenu(this, anchor, Gravity.END, 0, R.style.InstantPopupMenu)
+        options.menu.add(R.string.session_limit).setOnMenuItemClickListener {
+            chooseSessionLimit()
+            true
+        }
         options.menu.add(R.string.add_widget).setOnMenuItemClickListener {
             addWidget()
             true

@@ -17,6 +17,7 @@ import android.widget.LinearLayout.LayoutParams
 import inc.`fun`.joyride.AccessGuide
 import inc.`fun`.joyride.MainActivity
 import inc.`fun`.joyride.R
+import inc.`fun`.joyride.SessionLimit
 import kotlin.math.roundToInt
 
 internal fun Context.dp(value: Int) = (resources.displayMetrics.density * value).roundToInt()
@@ -117,11 +118,11 @@ private fun LinearLayout.fact(icon: Int, title: String, detail: String) {
     })
 }
 
-private fun Context.preview(banner: String, caption: String, button: Button? = null) = panel(true).apply {
+private fun Context.preview(banner: String, caption: TextView, button: Button? = null) = panel(true).apply {
     row(LinearLayout(context).apply {
         gravity = Gravity.CENTER_VERTICAL
         addView(label(banner, 16, cream, 600), LayoutParams(0, WRAP_CONTENT, 1f))
-        addView(label(caption, 13, 0xffd4d0c8.toInt(), 500))
+        addView(caption)
     })
     val surface = FlickPreview(context, interactive = button == null)
     addView(surface, LinearLayout.LayoutParams(MATCH_PARENT, dp(122)).apply {
@@ -135,7 +136,7 @@ internal class WelcomeView(context: Context, next: () -> Unit) : LinearLayout(co
     init {
         page()
         row(context.header())
-        row(context.preview("Pointer preview", "On this device"), 12)
+        row(context.preview("Pointer preview", context.label("On this device", 13, 0xffd4d0c8.toInt(), 500)), 12)
         row(context.title("Set up Flick"), 24)
         row(context.panel().apply {
             fact(R.drawable.account, "ChatGPT account", "Sign in with a workspace that has Skydive access.")
@@ -146,7 +147,7 @@ internal class WelcomeView(context: Context, next: () -> Unit) : LinearLayout(co
             background = context.shape(context.ink, 40)
             setTextColor(context.getColor(R.color.paper))
         }, 18)
-        row(context.label("Experimental Android client · Up to 10 min per session", 13).apply {
+        row(context.label(context.getString(R.string.welcome_limit, SessionLimit.read(context).minutes), 13).apply {
             gravity = Gravity.CENTER
         }, 13)
     }
@@ -305,7 +306,14 @@ internal class HomeView(context: Context, start: () -> Unit, options: (View) -> 
     private val control = context.pill("Start", tap = start).apply {
         setOnLongClickListener { options(menu); true }
     }
-    private val stage = context.preview("Voice session", "10 min limit", control)
+    private val limitCaption = context.label("", 14, coral, 600).apply {
+        minimumHeight = context.dp(48)
+        gravity = Gravity.CENTER
+        filterTouchesWhenObscured = true
+        isFocusable = true
+        setOnClickListener { (context as? MainActivity)?.chooseSessionLimit() }
+    }
+    private val stage = context.preview("Voice session", limitCaption, control)
     private val privacyAction = context.label("Privacy and controls", 16, context.accent, 600).apply {
         minimumHeight = context.dp(54)
         gravity = Gravity.CENTER
@@ -348,6 +356,12 @@ internal class HomeView(context: Context, start: () -> Unit, options: (View) -> 
     fun show(live: Boolean, pending: Boolean, message: String, addWidget: (() -> Unit)? = null) {
         access?.let { removeView(it); access = null }
         listOf(stage, session, notice).forEach { it.visibility = VISIBLE }
+        val minutes = SessionLimit.read(context).minutes
+        limitCaption.text = context.getString(R.string.limit_caption, minutes)
+        limitCaption.isEnabled = !live && !pending
+        limitCaption.setTextColor(if (limitCaption.isEnabled) coral else cream)
+        limitCaption.contentDescription = if (limitCaption.isEnabled)
+            context.getString(R.string.limit_action, minutes) else limitCaption.text
         session.text = if (live) "Sharing in progress" else "Session details"
         notice.text = if (live) "Your screen and microphone are shared with OpenAI. Tap Stop to end this session."
             else "Flick can tap, swipe and type while OpenAI sees your screen and hears your voice. Close sensitive apps first."
