@@ -17,7 +17,7 @@ import kotlin.math.roundToInt
 internal class SkydivePointer(context: Context) : FrameLayout(context) {
     private val d = resources.displayMetrics.density
     private val glide = PathInterpolator(.2f, 0f, .15f, 1f)
-    private val ink = 0xff261f1a.toInt()
+    private val ink = 0xff101114.toInt()
     // A visual position only. Input authorization and gesture coordinates belong to the current window.
     private var destination: PointF? = null
     private var available = false
@@ -44,7 +44,7 @@ internal class SkydivePointer(context: Context) : FrameLayout(context) {
             pen.color = ink
             pen.strokeWidth = 5 * d
             canvas.drawCircle(width/2f, height/2f, 27*d, pen)
-            pen.color = 0xffff895f.toInt()
+            pen.color = 0xffffffff.toInt()
             pen.strokeWidth = 3 * d
             canvas.drawCircle(width/2f, height/2f, 27*d, pen)
         }

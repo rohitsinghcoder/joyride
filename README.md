@@ -4,7 +4,7 @@ Flick is a personal Android client for OpenAI Skydive based on [Joyride v0.1.25]
 
 ## Try it
 
-Open **Flick** and tap **Try the pointer offline** or touch a target on the curve. This preview runs locally without a login or permissions. Tap the appearance button for System, Light, Dark or Black.
+Open **Flick** and tap **Try the pointer offline** or touch a target on the curve. This preview runs locally without a login or permissions. Ink starts in light mode by default. Tap the moon or sun to switch the whole screen between light and dark. Hold it or use **More options → Appearance** for System, Light, Dark or Black.
 
 Choose **Continue** for browser sign-in. Check that you are on auth.openai.com. Flick stores encrypted access and refresh tokens using Android Keystore. Skydive runs on OpenAI’s servers. A successful sign-in does not guarantee a session. Check [OpenAI’s current eligibility guidance](https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows). The upstream prototype advertises macOS as the session platform. Android support is experimental and may stop working.
 
@@ -12,7 +12,7 @@ Choose **Continue** for browser sign-in. Check that you are on auth.openai.com. 
 
 - Flick Controls is an Accessibility service. It can inspect other apps and perform taps, swipes and text entry. Skip it if you only want to look around.
 - Starting a voice session requests microphone access and Android screen sharing. OpenAI receives your screen and audio. Avoid private messages, payments, passwords and other sensitive apps while sharing.
-- Stop in Flick, use the Quick Settings tile or lock the phone to end a session. Flick automatically stops after 30 minutes by default. Tap the limit on the voice session card or choose **More options → Session limit** to set 10, 15, 30 or 60 minutes. The choice is saved on this device and applies to future sessions, including widget and Quick Settings starts. OpenAI can end a session earlier and account quotas still apply.
+- Stop in Flick, use the Quick Settings tile or lock the phone to end a session. Flick automatically stops after 30 minutes by default. Tap the Session limit row or choose **More options → Session limit** to set 10, 15, 30 or 60 minutes. The choice is saved on this device and applies to future sessions, including widget and Quick Settings starts. OpenAI can end a session earlier and account quotas still apply.
 - Accessibility can remain enabled after Stop. Use **Privacy and controls → Turn off controls** or Android Accessibility settings to revoke it. Signing out asks the connected service to disable itself and deletes the locally stored login.
 
 ## Development

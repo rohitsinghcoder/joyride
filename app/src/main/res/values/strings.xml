@@ -7,7 +7,6 @@
     <string name="controls_wait">Connecting to Flick Controls…</string>
     <string name="controls_timeout">Flick Controls didn’t connect. Tap Start to try again.</string>
     <string name="controls_hint">Look for %1$s in downloaded apps.</string>
-    <string name="home_credit">Built on Joyride · Independent of OpenAI</string>
     <string name="more_options">More options</string>
     <string name="replay_setup">Replay setup</string>
     <string name="sign_out">Sign out</string>
@@ -45,7 +44,7 @@
     <string name="login_cancelled">Sign-in didn’t complete. Return to Flick to try again.</string>
     <string name="session_limit">Session limit</string>
     <string name="limit_choice">%1$d minutes</string>
-    <string name="limit_caption">%1$d min limit</string>
+    <string name="limit_caption">%1$d min</string>
     <string name="limit_action">Change session limit, currently %1$d minutes</string>
     <string name="welcome_limit">Experimental Android client · Up to %1$d min per session</string>
     <string name="pill_timeout">%1$d-minute session ended</string>

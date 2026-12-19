@@ -66,16 +66,23 @@ class MainActivity : ComponentActivity() {
     private var dialog: AlertDialog? = null
 
     override fun attachBaseContext(base: Context) {
-        val mode = base.getSharedPreferences("setup", MODE_PRIVATE).getInt("theme", 0)
-        val config = android.content.res.Configuration(base.resources.configuration)
+        val mode = base.getSharedPreferences("setup", MODE_PRIVATE).getInt("theme", 1)
+        val config = android.content.res.Configuration()
         if (mode != 0) config.uiMode = (config.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or
             (if (mode == 1) android.content.res.Configuration.UI_MODE_NIGHT_NO else android.content.res.Configuration.UI_MODE_NIGHT_YES)
         super.attachBaseContext(if (mode == 0) base else base.createConfigurationContext(config))
     }
 
+    internal fun toggleAppearance() {
+        if (live || signing || pendingStart) return
+        val isLight = resources.getBoolean(R.bool.dark_bars)
+        setup.edit().putInt("theme", if (isLight) 2 else 1).apply()
+        recreate()
+    }
+
     internal fun appearance() {
         if (live || signing || pendingStart) return
-        val mode = setup.getInt("theme", 0)
+        val mode = setup.getInt("theme", 1)
         dialog = AlertDialog.Builder(this).setTitle("Appearance")
             .setSingleChoiceItems(arrayOf("System", "Light", "Dark", "Black"), mode) { picker, choice ->
                 picker.dismiss()
@@ -103,8 +110,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        if (setup.getInt("theme", 0) == 3) window.setBackgroundDrawableResource(android.R.color.black)
+        val backdrop = if (setup.getInt("theme", 1) == 3) android.R.color.black else R.color.paper
+        window.setBackgroundDrawableResource(backdrop)
         container = ScrollView(this).apply {
+            setBackgroundResource(backdrop)
             isFillViewport = true
             isVerticalScrollBarEnabled = false
             setOnApplyWindowInsetsListener { v, insets ->
@@ -118,6 +127,9 @@ class MainActivity : ComponentActivity() {
         pages = FrameLayout(this)
         container.addView(pages, MATCH_PARENT, MATCH_PARENT)
         setContentView(container)
+        val bars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+            WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+        window.insetsController?.setSystemBarsAppearance(if (resources.getBoolean(R.bool.dark_bars)) bars else 0, bars)
         awaitingLogin = state?.getBoolean("awaitingLogin") ?: signing
         accessStep = state?.getString("accessStep")?.let(AccessStep::valueOf) ?: AccessStep.INTRO
         pendingStart = state?.getBoolean("pendingStart") == true
@@ -439,6 +451,10 @@ class MainActivity : ComponentActivity() {
         val options = PopupMenu(this, anchor, Gravity.END, 0, R.style.InstantPopupMenu)
         options.menu.add(R.string.session_limit).setOnMenuItemClickListener {
             chooseSessionLimit()
+            true
+        }
+        options.menu.add("Appearance").setOnMenuItemClickListener {
+            appearance()
             true
         }
         options.menu.add(R.string.add_widget).setOnMenuItemClickListener {

@@ -31,6 +31,8 @@ class SkydiveForeground : android.app.Service() {
     val handshake get() = transport.getInt("skydiveHandshakeMs")
     private val deadline = Runnable { end("Connection timed out") }
     private val start = SystemClock.elapsedRealtime()
+    internal var endsAt = 0L
+        private set
     private lateinit var ax: SkydiveWindows
     private lateinit var screen: Rect
     private var controls: SkydiveOverlays? = null
@@ -68,6 +70,8 @@ class SkydiveForeground : android.app.Service() {
             .setContentIntent(stop).setOngoing(true).build()
         val audio = if (task.isEmpty()) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0
         startForeground(1, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION or audio)
+        val limit = SessionLimit.read(this)
+        endsAt = SystemClock.elapsedRealtime() + limit.durationMs
         current.value = this
         registerReceiver(locked, IntentFilter(Intent.ACTION_SCREEN_OFF), RECEIVER_NOT_EXPORTED)
         try {
@@ -79,11 +83,9 @@ class SkydiveForeground : android.app.Service() {
             check(ax.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME))
             peer = SkydivePeer(this, task, projection, captureSize()).also { it.start() }
             main.postDelayed(deadline, handshake.toLong())
-            // All launch paths converge here. Keep this session's limit fixed until Stop.
-            val limit = SessionLimit.read(this)
             main.postDelayed({
                 end(getString(R.string.pill_timeout, limit.minutes), timedOut = true)
-            }, limit.durationMs)
+            }, (endsAt - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
         } catch (_: Exception) { end("Could not start screen sharing. Check app control and try again.") }
         return START_NOT_STICKY
     }

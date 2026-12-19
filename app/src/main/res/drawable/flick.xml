@@ -1,8 +1,5 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="36dp" android:height="36dp" android:viewportWidth="100" android:viewportHeight="100">
-    <!-- Click, concept 07 -->
-    <path android:strokeColor="#FF895F" android:strokeWidth="8" android:strokeLineCap="round"
-        android:strokeLineJoin="round" android:pathData="M37,12 L40,24 M12,36 L24,40 M17,17 L26,26"/>
-    <path android:fillColor="#FF895F" android:fillType="evenOdd"
-        android:pathData="M34,39 Q32,32 40,35 L89,53 Q96,56 88,60 L69,67 L60,89 Q57,95 54,88 Z"/>
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M10,17 Q7,7 18,11 L87,37 Q97,41 86,46 L61,55 Q57,56 55,61 L46,86 Q42,97 37,87 Z"/>
 </vector>

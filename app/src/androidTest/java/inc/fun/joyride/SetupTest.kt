@@ -92,8 +92,8 @@ class SetupTest {
             val access = SetupView(context, true, {}, {}, {}).apply { show("Apps", "", "Enable app access", true) }
             val next = welcome.footer("Continue")
             for (bounds in listOf(next, signIn.footer("Sign in with ChatGPT"), access.footer("Skip for now"))) {
-                assertEquals(context.dp(20), bounds.left)
-                assertEquals(width - context.dp(20), bounds.right)
+                assertEquals(context.dp(22), bounds.left)
+                assertEquals(width - context.dp(22), bounds.right)
                 assertTrue(bounds.height() >= context.dp(48))
             }
         }
@@ -153,10 +153,11 @@ class SetupTest {
             val home = HomeView(context, { fail("Started session") }, {}) { tapped = true }
             home.show(false, false, "")
             val link = home.descendants().filterIsInstance<TextView>().single { it.text == "Privacy and controls" }
-            assertTrue(link.performClick())
+            assertTrue((link.parent as View).performClick())
             assertTrue(tapped)
             home.show(true, false, "")
-            assertEquals(View.INVISIBLE, link.visibility)
+            assertFalse(link.isShown)
+            assertEquals(View.GONE, (link.parent as View).visibility)
             assertTrue(home.descendants().filterIsInstance<Button>().single().text == "Stop")
         }
     }
@@ -200,8 +201,7 @@ class SetupTest {
                 assertTrue(context.getString(R.string.switch_account) in texts)
                 assertTrue("Privacy and controls" in texts)
                 assertFalse("Back to home" in texts)
-                assertTrue(home.descendants().none { it is Button && it.text == "Start" && it.parent is View &&
-                    (it.parent as View).visibility == View.VISIBLE })
+                assertTrue(home.descendants().none { it is Button && it.text == "Start" && it.isShown })
             }
             checkHome()
             scenario.recreate()
@@ -251,7 +251,7 @@ class SetupTest {
                     val list = WindowInspector.getGlobalWindowViews().asSequence()
                         .flatMap { it.descendants() }.filterIsInstance<ListView>().single { it.isShown }
                     val labels = (0 until list.count).map { (list.getItemAtPosition(it) as MenuItem).title }
-                    assertEquals(listOf("Session limit", "Add Widget to Home", "Add to Quick Settings", "Replay setup",
+                    assertEquals(listOf("Session limit", "Appearance", "Add Widget to Home", "Add to Quick Settings", "Replay setup",
                         "Switch account or workspace", "Sign out"), labels)
                     val anchor = a.controls().single { it.contentDescription == "More options" }
                     val buttonPosition = IntArray(2).also(anchor::getLocationOnScreen)
