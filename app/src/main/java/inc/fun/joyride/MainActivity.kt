@@ -446,6 +446,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun sharingHelp() {
+        val report = SkydiveForeground.lastScreenReport
+        val summary = if (report == null) "" else "Last connected session\n$report\n\n" +
+            "A completed tap means Android delivered the gesture. The app may still ignore it.\n\n"
+        dialog = AlertDialog.Builder(this).setTitle("Screen sharing")
+            .setMessage(summary + "If Flick sees black, pull down notifications and look for “App content masked”. " +
+                "On OnePlus, search Settings for “Screen sharing protection” to review supported apps. " +
+                "Choose Unmask only for content you want OpenAI to see. Keep payments and passwords private.\n\n" +
+                "Flick pauses input when the picture stays black. Return to a visible screen to resume.")
+            .setPositiveButton("Done", null)
+            .setNeutralButton("Open Settings") { _, _ ->
+                if (!live && !pendingStart) startActivity(Intent(Settings.ACTION_SETTINGS))
+            }.show()
+    }
+
     private fun options(anchor: View) {
         if (live || pendingStart || signing || popup != null) return
         val options = PopupMenu(this, anchor, Gravity.END, 0, R.style.InstantPopupMenu)
@@ -455,6 +470,10 @@ class MainActivity : ComponentActivity() {
         }
         options.menu.add("Appearance").setOnMenuItemClickListener {
             appearance()
+            true
+        }
+        options.menu.add("Screen sharing").setOnMenuItemClickListener {
+            sharingHelp()
             true
         }
         options.menu.add(R.string.add_widget).setOnMenuItemClickListener {

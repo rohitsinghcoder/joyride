@@ -65,12 +65,18 @@ internal class SkydiveVideo(context: EglBase.Context,
     val generation: () -> Long, val frame: (Long, Long, Int, Int) -> Unit,
     val failed: () -> Unit) : VideoEncoderFactory {
     companion object {
-        const val MAX_FPS = 30
+        // Spend more of the fixed bitrate on small controls. At 15 fps the 64-picture
+        // command history also spans over four seconds of continuous animation.
+        const val MAX_FPS = 15
 
         // Keep the same pixel budget in both orientations and even H.264 dimensions.
         fun captureSize(width: Int, height: Int): Pair<Int, Int> {
-            val longEdge = 270 * maxOf(width, height) / minOf(width, height) * 2
-            return if (width > height) longEdge to 540 else 540 to longEdge
+            val ratio = maxOf(width, height).toDouble() / minOf(width, height)
+            // Stay within 3,600 16x16 macroblocks even on tall displays.
+            var short = 640
+            while (short > 16 && short / 16 * kotlin.math.ceil(short * ratio / 16) > 3600) short -= 16
+            val long = (short * ratio / 2).toInt() * 2
+            return if (width > height) long to short else short to long
         }
 
         // Desktop commands use picture coordinates. On a slow connection
@@ -95,10 +101,25 @@ internal class SkydiveVideo(context: EglBase.Context,
             // Never block the codec if the previous frame is still in flight.
             private val spare = AtomicReference<ByteBuffer>()
             private val inputs = java.util.concurrent.ConcurrentHashMap<Long, Long>()
+            private var syncedWindow = -1L
+            private var lastSyncNs = Long.MIN_VALUE
             override fun encode(frame: VideoFrame, info: VideoEncoder.EncodeInfo): VideoCodecStatus {
+                val window = generation()
+                if (window < 0) return VideoCodecStatus.NO_OUTPUT
                 if (inputs.size > 64) inputs.clear()
-                inputs[frame.timestampNs / 1_000_000] = generation()
-                return encoder.encode(frame, info)
+                val key = frame.timestampNs / 1_000_000
+                inputs[key] = window
+                // Start with a self-contained picture after focus changes or capture resumes.
+                // Coalesce rapid transitions and leave WebRTC's own requests intact.
+                val refresh = window != syncedWindow && frame.timestampNs >= lastSyncNs + 500_000_000L
+                val request = if (refresh) VideoEncoder.EncodeInfo(arrayOf(EncodedImage.FrameType.VideoFrameKey)) else info
+                val status = encoder.encode(frame, request)
+                if (status != VideoCodecStatus.OK) inputs.remove(key)
+                else if (refresh) {
+                    syncedWindow = window
+                    lastSyncNs = frame.timestampNs
+                }
+                return status
             }
             override fun initEncode(settings: VideoEncoder.Settings, callback: VideoEncoder.Callback) =
                 encoder.initEncode(settings) { image, info ->

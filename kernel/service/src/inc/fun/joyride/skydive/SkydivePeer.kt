@@ -198,6 +198,9 @@ internal class SkydivePeer(private val owner: SkydiveForeground, private val tas
                 if (closed) return@launch
                 val capturer = ScreenCapturerAndroid(permission, object : MediaProjection.Callback() {
                     override fun onStop() = finish(null)
+                    override fun onCapturedContentVisibilityChanged(isVisible: Boolean) {
+                        main.post { if (!closed) owner.visibilityChanged(isVisible) }
+                    }
                     override fun onCapturedContentResize(width: Int, height: Int) {
                         main.post { if (!closed) owner.observe() }
                     }
@@ -206,8 +209,20 @@ internal class SkydivePeer(private val owner: SkydiveForeground, private val tas
                 texture = helper
                 val sink = video!!.capturerObserver
                 capturer.initialize(helper, owner, object : CapturerObserver by sink {
+                    private var sampledWindow = -1L
+                    private var nextCheck = 0L
                     override fun onFrameCaptured(frame: VideoFrame) {
-                        if (live && !closed && owner.generation >= 0) sink.onFrameCaptured(frame)
+                        val epoch = owner.generation
+                        if (!live || closed || epoch < 0) return
+                        val now = SystemClock.elapsedRealtime()
+                        if (epoch != sampledWindow || now >= nextCheck) {
+                            sampledWindow = epoch
+                            nextCheck = now + 750
+                            // A device that cannot read back textures can still stream them.
+                            val black = runCatching { ScreenCheck.black(frame.buffer) }.getOrNull()
+                            if (black != null) main.post { if (!closed) owner.sample(epoch, black) }
+                        }
+                        if (live && !closed && owner.generation == epoch) sink.onFrameCaptured(frame)
                     }
                 })
                 capture = capturer

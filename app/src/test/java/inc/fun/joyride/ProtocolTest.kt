@@ -7,9 +7,13 @@ import org.json.JSONObject
 
 class ProtocolTest {
     @Test fun rotationPreservesCaptureBudgetAndEvenDimensions() {
-        assertEquals(540 to 1212, SkydiveVideo.captureSize(1080, 2426))
-        assertEquals(1212 to 540, SkydiveVideo.captureSize(2426, 1080))
-        assertEquals(540 to 540, SkydiveVideo.captureSize(1080, 1080))
+        assertEquals(640 to 1436, SkydiveVideo.captureSize(1080, 2426))
+        assertEquals(1436 to 640, SkydiveVideo.captureSize(2426, 1080))
+        assertEquals(640 to 1394, SkydiveVideo.captureSize(1272, 2772))
+        val (w, h) = SkydiveVideo.captureSize(904, 2316)
+        assertTrue((w + 15) / 16 * ((h + 15) / 16) <= 3600)
+        assertEquals(2316.0 / 904, h.toDouble() / w, 0.004)
+        assertEquals(640 to 640, SkydiveVideo.captureSize(1080, 1080))
     }
 
     @Test fun accessDenialIsSeparateFromLoginAndTransportErrors() {

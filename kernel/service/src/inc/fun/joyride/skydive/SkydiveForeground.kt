@@ -23,6 +23,8 @@ class SkydiveForeground : android.app.Service() {
         private val current = MutableStateFlow<SkydiveForeground?>(null)
         val session = current.asStateFlow()
         val active get() = current.value
+        internal var lastScreenReport: String? = null
+            private set
     }
     private val main = Handler(Looper.getMainLooper())
     private val timing by lazy { JSONObject(assets.open("skydive/timing.json").bufferedReader()
@@ -39,6 +41,16 @@ class SkydiveForeground : android.app.Service() {
     private var gesture: SkydiveGesture? = null
     private var peer: SkydivePeer? = null
     private var target: SkydiveWindows.Target? = null
+    private val health = ScreenHealth()
+    private var visible = true
+    private var connected = false
+    private var retryDelay = 100L
+    private val retryWindow = Runnable { observe() }
+    private var unavailableSince: Long? = null
+    private var unavailableMs = 0L
+    private var taps = 0
+    private var delivered = 0
+    private var lastWarning = -30_000L
     private var serial = 0L
     private var w = 0
     private var h = 0
@@ -93,6 +105,7 @@ class SkydiveForeground : android.app.Service() {
     fun connected(voice: Boolean) {
         if (active !== this) return
         main.removeCallbacks(deadline)
+        connected = true
         controls?.connected(voice)
         MainActivity.update(getString(if (voice) R.string.listening else R.string.working))
         observe()
@@ -106,12 +119,44 @@ class SkydiveForeground : android.app.Service() {
         if (::screen.isInitialized) observe()
     }
 
+    internal fun visibilityChanged(value: Boolean) {
+        if (visible == value) return
+        visible = value
+        observe()
+    }
+
+    internal fun sample(epoch: Long, black: Boolean) {
+        if (active !== this || epoch != generation || !health.sample(black)) return
+        // Retire pre-mask pictures and require a fresh picture after recovery.
+        interruptInput()
+        val now = SystemClock.elapsedRealtime()
+        if (health.paused && now - lastWarning >= 30_000) {
+            lastWarning = now
+            Toast.makeText(this, "Flick sees black. Taps paused. Check screen sharing protection.", Toast.LENGTH_LONG).show()
+        }
+    }
+
     fun observe() {
         if (active !== this) return
         val bounds = ax.getSystemService(WindowManager::class.java)!!.maximumWindowMetrics.bounds
         val resized = bounds != screen
-        val next = runCatching { ax.target() }.getOrNull()
+        val next = if (visible) runCatching { ax.target() }.getOrNull() else null
+        // A popup or a new activity can gain focus before its accessibility root is ready.
+        // There may be no second event. Retry observation only, with the same safety checks.
+        if (connected && next == null) {
+            if (unavailableSince == null) unavailableSince = SystemClock.elapsedRealtime()
+            if (visible && !main.hasCallbacks(retryWindow)) {
+                main.postDelayed(retryWindow, retryDelay)
+                retryDelay = minOf(1500L, retryDelay * 2)
+            }
+        } else {
+            main.removeCallbacks(retryWindow)
+            retryDelay = 100L
+            unavailableSince?.let { unavailableMs += SystemClock.elapsedRealtime() - it }
+            unavailableSince = null
+        }
         if (!resized && target == next) return
+        health.resetWindow()
         if (resized) {
             // The gesture mapper shares this Rect. Invalidate old coordinates even
             // when the same app and focused view survive rotation.
@@ -132,7 +177,7 @@ class SkydiveForeground : android.app.Service() {
     }
 
     fun frame(epoch: Long, stamp: Long, width: Int, height: Int): Boolean {
-        if (active !== this || epoch != generation || epoch < 0) return false
+        if (active !== this || epoch != generation || epoch < 0 || health.paused) return false
         // The encoder can still have a picture from the previous orientation queued.
         if ((width > height) != (screen.width() > screen.height())) return false
         if (w != 0 && (w != width || h != height)) {
@@ -157,6 +202,7 @@ class SkydiveForeground : android.app.Service() {
             return done(true)
         }
         observe()
+        if (health.paused) return done(false)
         val window = target ?: return done(false)
         if (p.optLong("input_window", -1) != generation || w == 0) return done(false)
         // Shortcuts and typing can start an action without moving the pointer.
@@ -177,6 +223,13 @@ class SkydiveForeground : android.app.Service() {
                     }
                     else -> SkydiveEditor.apply(ax, window, p, null)
                 })
+                "click" -> {
+                    taps++
+                    gesture!!.apply(method, p, w, h) { ok ->
+                        if (ok) delivered++
+                        done(ok)
+                    }
+                }
                 else -> gesture!!.apply(method, p, w, h, done)
             }
         } catch (_: Exception) { done(false) }
@@ -184,6 +237,14 @@ class SkydiveForeground : android.app.Service() {
 
     fun end(reason: String? = null, timedOut: Boolean = false, accessDenied: Boolean = false) {
         if (active !== this) return
+        if (connected) {
+            unavailableSince?.let { unavailableMs += SystemClock.elapsedRealtime() - it }
+            lastScreenReport = "Video frames ready for control · $count\n" +
+                "Near-black samples · ${health.blackSamples} of ${health.samples}\n" +
+                "Pauses for a black picture · ${health.pauses}\n" +
+                "No eligible window · ${unavailableMs / 1000} s\n" +
+                "Taps completed by Android · $delivered of $taps"
+        }
         current.value = null
         ax.clearBinding()
         generation = -1

@@ -39,6 +39,31 @@ class LoopbackTest {
         }
     }
 
+    @Test fun projectedTextureDistinguishesBlackFromVisibleContent(): Unit = runBlocking {
+        PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(context).createInitializationOptions())
+        val egl = EglBase.create()
+        val helper = SurfaceTextureHelper.create("Screen check", egl.eglBaseContext)
+        helper.setTextureSize(640, 1394)
+        val surface = android.view.Surface(helper.surfaceTexture)
+        val samples = Channel<Boolean?>(Channel.UNLIMITED)
+        helper.startListening { samples.trySend(ScreenCheck.black(it.buffer)) }
+        try {
+            withTimeout(5000) {
+                for (color in listOf(android.graphics.Color.BLACK, android.graphics.Color.DKGRAY, android.graphics.Color.BLACK)) {
+                    val canvas = surface.lockHardwareCanvas()
+                    canvas.drawColor(color)
+                    surface.unlockCanvasAndPost(canvas)
+                    assertEquals(color == android.graphics.Color.BLACK, samples.receive())
+                }
+            }
+        } finally {
+            helper.stopListening()
+            surface.release()
+            helper.dispose()
+            egl.release()
+        }
+    }
+
     @Test fun webRtcAndCommands(): Unit = runBlocking {
         val started = SystemClock.elapsedRealtime()
         PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(context).createInitializationOptions())
@@ -122,7 +147,7 @@ class LoopbackTest {
                 source.capturerObserver.onCapturerStarted(true)
                 val frames = launch {
                     while (isActive && !decoded.isCompleted) {
-                        val frame = VideoFrame(JavaI420Buffer.allocate(540,1212),0,System.nanoTime())
+                        val frame = VideoFrame(JavaI420Buffer.allocate(640,1394),0,System.nanoTime())
                         source.capturerObserver.onFrameCaptured(frame)
                         frame.release()
                         delay(67)
@@ -152,7 +177,7 @@ class LoopbackTest {
                 server.text(command.replace("\"1\"","\"2\"").replace("seq\":1", "seq\":2"))
                 client.text(sent.receive())
                 assertEquals("skipped", JSONObject(messages.receive()).getJSONArray("results").getJSONObject(0).getString("status"))
-                if (probe == null) for ((w,h) in listOf(1212 to 540, 540 to 1212)) {
+                if (probe == null) for ((w,h) in listOf(1394 to 640, 640 to 1394)) {
                     calls.post("interrupt")
                     val window = epoch.incrementAndGet()
                     source.adaptOutputFormat(w, h, SkydiveVideo.MAX_FPS)

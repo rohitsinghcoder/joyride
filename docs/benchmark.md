@@ -1,5 +1,7 @@
 # Screen video performance
 
+Flick 0.3.1 targets 15 FPS with a short edge up to 640 pixels and a 1.5 Mbps ceiling. A 1272 × 2772 display produces a 640 × 1394 stream. The original scrolling benchmark and results below use the earlier 540-pixel setup.
+
 Version 0.1.1 targets up to 30 FPS at 540 pixels wide. Static screens can produce far fewer frames. WebRTC adjusts to link capacity with a 1.5 Mbps video target ceiling and prioritizes stable screen dimensions so command coordinates remain usable.
 
 To repeat the scrolling benchmark on a dedicated test phone, set `ANDROID_SERIAL` first. The debug app and test package are separate from the signed app.
@@ -8,7 +10,7 @@ To repeat the scrolling benchmark on a dedicated test phone, set `ANDROID_SERIAL
 ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb shell am instrument -w -e class inc.fun.joyride.skydive.LoopbackTest -e motion 30,15,30,15,30 inc.fun.joyride.debug.test/androidx.test.runner.AndroidJUnitRunner
+adb shell am instrument -w -e class inc.fun.joyride.skydive.LoopbackTest -e motion 30,15,30,15,30 dev.rohitsinghcoder.flick.debug.test/androidx.test.runner.AndroidJUnitRunner
 adb logcat -d -s SkyMotion:I
 ```
 

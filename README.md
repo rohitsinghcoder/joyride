@@ -15,6 +15,14 @@ Choose **Continue** for browser sign-in. Check that you are on auth.openai.com. 
 - Stop in Flick, use the Quick Settings tile or lock the phone to end a session. Flick automatically stops after 30 minutes by default. Tap the Session limit row or choose **More options → Session limit** to set 10, 15, 30 or 60 minutes. The choice is saved on this device and applies to future sessions, including widget and Quick Settings starts. OpenAI can end a session earlier and account quotas still apply.
 - Accessibility can remain enabled after Stop. Use **Privacy and controls → Turn off controls** or Android Accessibility settings to revoke it. Signing out asks the connected service to disable itself and deletes the locally stored login.
 
+## When the shared picture goes black
+
+A local screenshot can look normal while the shared picture is black. On OnePlus, pull down notifications and look for **App content masked**. If it is missing, search Settings for **Screen sharing protection** and review **Supported apps**. Only choose **Unmask** for content you intend to share with OpenAI. Keep payments, private messages and passwords protected. Some Android windows cannot be shared.
+
+During a session Flick occasionally checks a small grid of brightness values from the shared picture. After two near-black samples it warns you and pauses input. A very dark photo or video can trigger this too. Return to a visible screen to resume. The microphone and screen sharing remain active until you stop the session.
+
+After stopping, open **More options → Screen sharing**. The last connected session’s counters stay in memory until the app process exits. They include no images, app names, typed text or account details. Near-black samples describe what reached Flick before encoding. Time without an eligible window includes both unavailable and intentionally excluded screens. A completed tap means Android delivered the gesture. Check the app itself to confirm the result.
+
 ## Development
 
 Use JDK 21, Android SDK 37.0, Build Tools 36 or 37 and Node 24+. In Termux set ANDROID_HOME to the SDK and configure a native aapt2 in the user Gradle properties.
