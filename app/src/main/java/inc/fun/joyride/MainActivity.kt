@@ -62,6 +62,8 @@ class MainActivity : ComponentActivity() {
     private var widgetStart = false
     private var offerWidget = false
     private var pendingStart = false
+    // A tile or widget start returns to the app underneath instead of the home screen.
+    private var quickStart = false
     private var popup: PopupMenu? = null
     private var dialog: AlertDialog? = null
 
@@ -133,6 +135,7 @@ class MainActivity : ComponentActivity() {
         awaitingLogin = state?.getBoolean("awaitingLogin") ?: signing
         accessStep = state?.getString("accessStep")?.let(AccessStep::valueOf) ?: AccessStep.INTRO
         pendingStart = state?.getBoolean("pendingStart") == true
+        quickStart = state?.getBoolean("quickStart") == true
         controlsWait.deadline = state?.getLong("controlsDeadline") ?: 0L
         accessDenied = state?.getBoolean("accessDenied") == true
         widgetStart = state?.getBoolean("widgetStart") ?: isWidgetStart(intent)
@@ -155,6 +158,7 @@ class MainActivity : ComponentActivity() {
         out.putBoolean("accessDenied", accessDenied)
         out.putBoolean("widgetStart", widgetStart)
         out.putBoolean("pendingStart", pendingStart)
+        out.putBoolean("quickStart", quickStart)
         out.putLong("controlsDeadline", controlsWait.deadline)
     }
 
@@ -261,11 +265,13 @@ class MainActivity : ComponentActivity() {
                         ControlsWait.Result.IDLE -> Unit
                     }
                 }
-                if (!widgetStart && !live && !pendingStart && message.isEmpty() && visible.value === this) {
+                val guide = !live && !pendingStart && setup.getBoolean("guide", false)
+                if (!guide && !widgetStart && !live && !pendingStart && message.isEmpty() && visible.value === this) {
                     offerWidget = offerWidget || StartWidget.takeOffer(this, setup)
                 }
                 val status = if (controlsWait.deadline != 0L) getString(R.string.controls_wait) else message
-                view.show(live, pendingStart, status, if (offerWidget) ::addWidget else null)
+                view.show(live, pendingStart, if (guide && status.isEmpty()) getString(R.string.guide_ready) else status,
+                    if (offerWidget && !guide) ::addWidget else null)
             }
         }
     }
@@ -412,7 +418,7 @@ class MainActivity : ComponentActivity() {
         val resumeStart = pendingStart
         pendingStart = false
         show(Page.HOME)
-        if (resumeStart) startVoice()
+        if (resumeStart) startVoice(quick = quickStart)
     }
 
     private fun addWidget() {
@@ -464,6 +470,17 @@ class MainActivity : ComponentActivity() {
     private fun options(anchor: View) {
         if (live || pendingStart || signing || popup != null) return
         val options = PopupMenu(this, anchor, Gravity.END, 0, R.style.InstantPopupMenu)
+        options.menu.add(R.string.guide_mode).apply {
+            isCheckable = true
+            isChecked = setup.getBoolean("guide", false)
+            setOnMenuItemClickListener {
+                if (!live && !pendingStart) {
+                    setup.edit().putBoolean("guide", !it.isChecked).apply()
+                    refresh()
+                }
+                true
+            }
+        }
         options.menu.add(R.string.session_limit).setOnMenuItemClickListener {
             chooseSessionLimit()
             true
@@ -509,8 +526,9 @@ class MainActivity : ComponentActivity() {
         options.show()
     }
 
-    private fun startVoice() {
+    private fun startVoice(quick: Boolean = false) {
         if (page != Page.HOME || accessDenied || signing || live || pendingStart) return
+        quickStart = quick
         offerWidget = false
         message = ""
         if (!login.signedIn) return show(Page.SIGN_IN)
@@ -552,9 +570,13 @@ class MainActivity : ComponentActivity() {
         pendingStart = false
         if (result == RESULT_OK && data != null && login.signedIn && !live) {
             if (!connected) message = getString(R.string.controls_timeout)
-            else startForegroundService(Intent(this, SkydiveForeground::class.java)
-                .putExtra("projection", data).putExtra("task", ""))
+            else {
+                startForegroundService(Intent(this, SkydiveForeground::class.java)
+                    .putExtra("projection", data).putExtra("task", "").putExtra("home", !quickStart))
+                if (quickStart) moveTaskToBack(true)
+            }
         }
+        quickStart = false
         refresh()
     }
 
@@ -575,7 +597,7 @@ class MainActivity : ComponentActivity() {
             widgetStart = false
             if (page == Page.HOME && !live && !pendingStart) {
                 dialog?.dismiss()
-                startVoice()
+                startVoice(quick = true)
             }
         }
     }

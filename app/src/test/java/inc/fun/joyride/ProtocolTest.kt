@@ -16,6 +16,18 @@ class ProtocolTest {
         assertEquals(640 to 640, SkydiveVideo.captureSize(1080, 1080))
     }
 
+    @Test fun signalingRecognizesOnlyExplicitUsageLimits() {
+        fun limited(status: Int, body: String) =
+            SkydiveSignaling.Status(status, body.byteInputStream()).usageLimited()
+        assertTrue(limited(429, """{"error":{"type":"usage_limit_reached"}}"""))
+        assertTrue(limited(400, """{"code":"rate_limit_exceeded"}"""))
+        assertFalse(limited(429, """{"error":{"code":"input_size_limit_exceeded"}}"""))
+        assertFalse(limited(429, """{"message":"rate_limit_exceeded"}"""))
+        assertFalse(limited(429, "Too many requests"))
+        assertFalse(limited(403, """{"code":"rate_limit_exceeded"}"""))
+        assertFalse(SkydiveSignaling.Status(429, null).usageLimited())
+    }
+
     @Test fun accessDenialIsSeparateFromLoginAndTransportErrors() {
         fun denied(code: Int, detail: String = "") =
             SkydiveSignaling.Status(code, detail.byteInputStream()).accessDenied()

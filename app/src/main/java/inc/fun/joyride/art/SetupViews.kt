@@ -361,6 +361,39 @@ internal class HomeView(context: Context, start: () -> Unit, options: (View) -> 
         })
         row(privacyAction)
     }
+    private val sessionActions = LinearLayout(context).apply {
+        orientation = VERTICAL
+        visibility = GONE
+        background = context.shape(context.getColor(R.color.panel), 26)
+    }
+
+    private fun showActions(session: SkydiveForeground?) {
+        sessionActions.removeAllViews()
+        val mic = session?.voiceControls
+        sessionActions.visibility = if (mic == null) GONE else VISIBLE
+        if (session == null || mic == null) return
+        val muted = mic.muted
+        val paused = mic.paused
+        if (!paused) {
+            val title = if (muted) R.string.unmute_microphone else R.string.mute_microphone
+            sessionActions.row(context.settingRow(R.drawable.mic, context.getString(title)) {
+                session.setMicrophoneMuted(!muted)
+            })
+        }
+        if (mic.connected) {
+            if (!paused) sessionActions.addView(View(context).apply {
+                setBackgroundColor(context.getColor(R.color.line))
+            }, LayoutParams(MATCH_PARENT, 1).apply {
+                marginStart = context.dp(69)
+                marginEnd = context.dp(18)
+            })
+            val title = if (paused) R.string.resume_sharing else R.string.pause_sharing
+            sessionActions.row(context.settingRow(R.drawable.screen, context.getString(title)) {
+                session.setSharingPaused(!paused)
+            })
+        }
+    }
+
     private val notice = context.label("", 13).apply {
         gravity = Gravity.CENTER
         setPadding(context.dp(18), 0, context.dp(18), 0)
@@ -389,13 +422,14 @@ internal class HomeView(context: Context, start: () -> Unit, options: (View) -> 
             bottomMargin = context.dp(10)
         })
         row(settings)
+        row(sessionActions)
         row(notice, 18)
         row(offer, 10)
     }
 
     fun showAccount(signing: Boolean, finishing: Boolean, canResume: Boolean, error: String?, switch: () -> Unit) {
         countdown.stop()
-        listOf(hero, limit, notice, offer, divider).forEach { it.visibility = GONE }
+        listOf(hero, limit, notice, offer, divider, sessionActions).forEach { it.visibility = GONE }
         settings.visibility = if (signing) INVISIBLE else VISIBLE
         privacyAction.visibility = settings.visibility
         header.themeToggle.visibility = privacyAction.visibility
@@ -411,7 +445,11 @@ internal class HomeView(context: Context, start: () -> Unit, options: (View) -> 
     fun show(live: Boolean, pending: Boolean, message: String, addWidget: (() -> Unit)? = null) {
         access?.let { removeView(it); access = null }
         listOf(hero, limit, notice).forEach { it.visibility = VISIBLE }
-        settings.visibility = VISIBLE
+        val session = if (live) SkydiveForeground.active else null
+        val mic = session?.voiceControls
+        val paused = mic?.paused == true
+        showActions(session)
+        settings.visibility = if (live) GONE else VISIBLE
         val minutes = SessionLimit.read(context).minutes
         limitCaption.text = context.getString(R.string.limit_caption, minutes)
         val idle = !live && !pending
@@ -419,15 +457,21 @@ internal class HomeView(context: Context, start: () -> Unit, options: (View) -> 
         limit.alpha = if (idle) 1f else .6f
         limit.contentDescription = if (idle) context.getString(R.string.limit_action, minutes)
             else "Session limit, $minutes minutes"
-        title.text = if (live) "Sharing in progress" else "Voice session"
+        title.text = when {
+            paused && mic.changing -> "Pausing sharing…"
+            paused -> "Sharing paused"
+            session?.guide == true -> "Guide mode"
+            live -> "Sharing in progress"
+            else -> "Voice session"
+        }
         status.text = message.ifEmpty { if (live) "Microphone on" else if (pending) "Preparing…" else "Microphone off" }
         val dot = context.dp(7)
         status.setCompoundDrawablesRelative(GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(if (live) context.getColor(R.color.stop) else context.muted)
+            setColor(if (live && !paused) context.getColor(R.color.stop) else context.muted)
             setBounds(0, 0, dot, dot)
         }, null, null, null)
-        val end = SkydiveForeground.active?.endsAt
+        val end = session?.endsAt
         if (live && end != null) {
             countdown.base = end
             countdown.visibility = VISIBLE
@@ -437,8 +481,14 @@ internal class HomeView(context: Context, start: () -> Unit, options: (View) -> 
             countdown.visibility = GONE
         }
         stage.show(live, pending)
-        notice.text = if (live) "Your screen and microphone are shared with OpenAI. Tap Stop to end sharing."
-            else "Flick shares your screen and voice with OpenAI only during a session."
+        notice.text = when {
+            !live -> "Flick shares your screen and voice with OpenAI only during a session."
+            paused && mic.muted -> "The timer keeps running. Your microphone will stay muted when you resume."
+            paused -> "The timer keeps running. Resuming will share your screen and microphone again."
+            mic?.muted == true -> "Your screen is still shared with OpenAI. Tap Stop to end sharing."
+            session?.guide == true -> "Flick points and you tap. Your screen and voice are shared with OpenAI."
+            else -> "Your screen and microphone are shared with OpenAI. Tap Stop to end sharing."
+        }
         menu.visibility = if (idle) VISIBLE else INVISIBLE
         header.themeToggle.visibility = menu.visibility
         privacyAction.visibility = if (idle) VISIBLE else GONE

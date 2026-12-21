@@ -122,7 +122,10 @@ internal class SkydiveVideo(context: EglBase.Context,
                 return status
             }
             override fun initEncode(settings: VideoEncoder.Settings, callback: VideoEncoder.Callback) =
-                encoder.initEncode(settings) { image, info ->
+                encoder.initEncode(settings) encoded@{ image, info ->
+                    // A pause can retire an input while the hardware is encoding it.
+                    val epoch = inputs.remove(image.captureTimeNs / 1_000_000) ?: return@encoded
+                    if (epoch != generation()) return@encoded
                     try {
                         val needed = image.buffer.remaining() + SkydiveFrames.HEADROOM
                         val storage = spare.getAndSet(null)?.takeIf { it.capacity() >= needed }
@@ -135,8 +138,7 @@ internal class SkydiveVideo(context: EglBase.Context,
                                 .setCaptureTimeNs(image.captureTimeNs).setRotation(image.rotation)
                                 .setFrameType(image.frameType).setQp(image.qp).createEncodedImage()
                             try {
-                                val epoch = inputs.remove(image.captureTimeNs / 1_000_000)
-                                if (epoch != null && epoch >= 0) frame(epoch, stamp, image.encodedWidth, image.encodedHeight)
+                                frame(epoch, stamp, image.encodedWidth, image.encodedHeight)
                                 timed
                             } catch (failure: Throwable) {
                                 timed.release()

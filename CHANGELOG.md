@@ -1,6 +1,16 @@
 # Changelog
 
-## 0.1.25
+## Flick 0.4.0
+
+- Open Flick during a call to **mute the microphone** while screen sharing continues. You can also mute while connecting.
+- **Pause sharing** to suspend new screen frames, microphone audio and remote input. Resume keeps your previous mute setting and requires a fresh picture for input. The Android projection and session timer remain active. Use **Stop** to end the session.
+- Enable **More options → Guide mode** before starting. Flick can point, draw and show prompts while you handle taps, swipes and typing. This preference also applies to widget and Quick Settings starts.
+- Start from **Quick Settings** or the widget to return to the app underneath after approving screen sharing. The in-app Start button still opens Home.
+- Flick now identifies explicit Skydive usage limits and renders the desktop pen and caption colors, including orange and pink.
+
+Adapted from Joyride [0.1.26](https://github.com/fundotinc/joyride/releases/tag/v0.1.26), [0.1.27](https://github.com/fundotinc/joyride/releases/tag/v0.1.27) and proposals [#26](https://github.com/fundotinc/joyride/pull/26), [#29](https://github.com/fundotinc/joyride/pull/29) and [#38](https://github.com/fundotinc/joyride/pull/38).
+
+## Joyride 0.1.25
 
 - Switch ChatGPT accounts or workspaces from the **•••** menu. Joyride now sends
   the selected workspace ID when starting a Skydive session, if available.
