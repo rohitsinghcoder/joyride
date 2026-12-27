@@ -3,20 +3,29 @@
 Flick is a personal Android client for OpenAI Skydive based on [Joyride v0.1.25](https://github.com/fundotinc/joyride/tree/v0.1.25). Flick includes selected changes from [Joyride 0.1.26](https://github.com/fundotinc/joyride/releases/tag/v0.1.26) and [0.1.27](https://github.com/fundotinc/joyride/releases/tag/v0.1.27). The main branch preserves the original source.
 
 <p align="center">
-  <img src="docs/screens/cover.webp" width="820" alt="Flick in light and dark modes">
+  <img src="docs/screens/cover.webp" width="720" alt="Flick on Android showing the voice session screen in dark and light modes">
 </p>
 
 Use the sun or moon to change themes. Open the menu to find Guide mode, session limits and screen sharing.
 
-<details>
-<summary>View 3 screenshots</summary>
+<table>
+  <tr>
+    <td align="center" valign="top" width="240">
+      <a href="docs/screens/flick-light.webp"><img src="docs/screens/flick-light.webp" width="210" alt="Flick voice session screen in light theme with Start microphone button, 30-minute session limit, and Privacy and controls"></a><br>
+      <sub><b>Light theme</b><br>Voice session &amp; privacy controls</sub>
+    </td>
+    <td align="center" valign="top" width="240">
+      <a href="docs/screens/flick-dark.webp"><img src="docs/screens/flick-dark.webp" width="210" alt="Flick voice session screen in dark theme with Start microphone button, 30-minute session limit, and Privacy and controls"></a><br>
+      <sub><b>Dark theme</b><br>Voice session start screen</sub>
+    </td>
+    <td align="center" valign="top" width="240">
+      <a href="docs/screens/flick-controls.webp"><img src="docs/screens/flick-controls.webp" width="210" alt="Flick More options menu showing Guide mode, Session limit, Appearance, Screen sharing, widget, Quick Settings, and account actions"></a><br>
+      <sub><b>Session controls</b><br>Guide mode, limits &amp; sharing menu</sub>
+    </td>
+  </tr>
+</table>
 
-<p align="center">
-  <a href="docs/screens/flick-light.webp"><img src="docs/screens/flick-light.webp" width="30%" alt="Light voice session"></a>
-  <a href="docs/screens/flick-dark.webp"><img src="docs/screens/flick-dark.webp" width="30%" alt="Dark voice session"></a>
-  <a href="docs/screens/flick-controls.webp"><img src="docs/screens/flick-controls.webp" width="30%" alt="Session controls"></a>
-</p>
-</details>
+[View Flick in the portfolio ↗](https://rohit-singh-dev.vercel.app/#project/joyride)
 
 ## Try it
 
