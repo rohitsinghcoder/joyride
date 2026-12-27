@@ -2,6 +2,22 @@
 
 Flick is a personal Android client for OpenAI Skydive based on [Joyride v0.1.25](https://github.com/fundotinc/joyride/tree/v0.1.25). Flick includes selected changes from [Joyride 0.1.26](https://github.com/fundotinc/joyride/releases/tag/v0.1.26) and [0.1.27](https://github.com/fundotinc/joyride/releases/tag/v0.1.27). The main branch preserves the original source.
 
+<p align="center">
+  <img src="docs/screens/cover.webp" width="820" alt="Flick in light and dark modes">
+</p>
+
+Use the sun or moon to change themes. Open the menu to find Guide mode, session limits and screen sharing.
+
+<details>
+<summary>View 3 screenshots</summary>
+
+<p align="center">
+  <a href="docs/screens/flick-light.webp"><img src="docs/screens/flick-light.webp" width="30%" alt="Light voice session"></a>
+  <a href="docs/screens/flick-dark.webp"><img src="docs/screens/flick-dark.webp" width="30%" alt="Dark voice session"></a>
+  <a href="docs/screens/flick-controls.webp"><img src="docs/screens/flick-controls.webp" width="30%" alt="Session controls"></a>
+</p>
+</details>
+
 ## Try it
 
 Open **Flick** and tap **Try the pointer offline** or touch a target on the curve. This preview runs locally without a login or permissions. Ink starts in light mode by default. Tap the moon or sun to switch the whole screen between light and dark. Hold it or use **More options → Appearance** for System, Light, Dark or Black.
